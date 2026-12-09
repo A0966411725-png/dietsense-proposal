@@ -247,7 +247,7 @@ table(s, [
   ["dietary-safety-guard", "7 日規則、拒絕極低熱量、暴食-節食提示", "⑥⑦", "早餐後不誤報攝取過低"],
   ["agent-evaluation", "500 筆標註集、基準比較、校準、安全測試", "評估", "分類別回報誤差最高的三類"],
 ], { fontSize: 15, rowH: 0.62, colW: [3.3, 4.1, 1.0, 3.73] });
-txt(s, "共 24 個 Requirement（SHALL／MUST）、37 個可測試的 Scenario；openspec validate --strict 通過", { x: MX, y: 5.5, w: W - 2 * MX, h: 0.5, fontSize: 14, italic: true, color: C.accent5 });
+txt(s, "共 24 個 Requirement（SHALL／MUST）、40 個可測試的 Scenario；openspec validate --strict 通過", { x: MX, y: 5.5, w: W - 2 * MX, h: 0.5, fontSize: 14, italic: true, color: C.accent5 });
 note(s, "規格位置：openspec/changes/add-dietsense-agent/specs/。");
 
 // ================= 13. Architecture =================

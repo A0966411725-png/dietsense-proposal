@@ -43,7 +43,7 @@ The system SHALL 在同一評估集上比較 DietSense 與至少兩種基準方�
 - **THEN** 報告附上兩者誤差差異的 95% 信賴區間，不只列出平均值
 
 ### Requirement: 區間校準度
-The system SHALL 回報參考熱量落在系統輸出區間內的比例（coverage）與平均區間寬度，每筆層級與每日層級都要回報。
+The system SHALL 回報參考熱量落在系統輸出區間內的比例（coverage）與平均區間寬度，每筆層級與每日層級都要回報；區間倍率與追問門檻 MUST 只用校準集決定，coverage 一律在獨立的測試集上回報。
 
 #### Scenario: 校準報告
 - **WHEN** 評估完成

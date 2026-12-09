@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: 多來源錨定與優先順序
-The system SHALL 依序查詢台灣地區食品營養成分資料庫、自建台式料理庫、USDA FoodData Central，並回傳排序後的候選品項與配對信心。
+The system SHALL 依序查詢台灣地區食品營養成分資料庫、自建台式料理庫、USDA FoodData Central，並回傳排序後的候選品項與配對信心；候選 MUST 由別名完全比對、關鍵字檢索（BM25）與多語向量檢索三路取得，經 Reciprocal Rank Fusion 融合後重排序。
 
 #### Scenario: 台灣在地食物
 - **WHEN** 查詢「滷肉飯」
@@ -16,6 +16,10 @@ The system SHALL 依序查詢台灣地區食品營養成分資料庫、自建台
 #### Scenario: 進口或西式食物
 - **WHEN** 查詢「凱薩沙拉」，且台灣資料庫沒有相符品項
 - **THEN** 系統回傳 USDA 的候選品項
+
+#### Scenario: 別名與俗名
+- **WHEN** 查詢「波霸奶茶」
+- **THEN** 系統配對到自建台式料理庫中別名包含「波霸奶茶」的珍珠奶茶品項
 
 ### Requirement: 數值來源可追溯
 The system MUST 為每筆營養數值附上資料來源名稱與品項識別碼；LLM 產生的文字 MUST NOT 作為營養數值的來源。

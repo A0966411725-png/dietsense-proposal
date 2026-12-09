@@ -75,7 +75,8 @@ pseudo_all = body(design, "## Pseudocode", "## Worked Example（端到端範例�
 pseudocode, symbols = pseudo_all.split("\n### 符號與參數\n")
 example = body(design, "## Worked Example（端到端範例）", "## Technical Feasibility")
 feasibility = body(design, "## Technical Feasibility", "## Evaluation Protocol")
-evaluation = body(design, "## Evaluation Protocol", "## Decisions")
+evaluation = body(design, "## Evaluation Protocol", "## Advanced Core Techniques（DIC5）")
+advanced = body(design, "## Advanced Core Techniques（DIC5）", "## Decisions")
 decisions = body(design, "## Decisions", "## Risks / Trade-offs")
 risks = body(design, "## Risks / Trade-offs", "## Open Questions")
 goals = body(design, "## Goals / Non-Goals", "## System Architecture（①–⑧）")
@@ -196,6 +197,10 @@ Problem → Requirements → Architecture → Components → Data → AI/Analyti
 
 {symbols}
 
+### 進階核心技術（DIC5）
+
+{advanced}
+
 ## 7. Domain Knowledge
 
 {domain}
@@ -261,7 +266,7 @@ python scripts/build_docs.py
            goals=goals, arch=arch, components=components, data=DATA, ai=AI_ANALYTICS, symbols=symbols,
            domain=DOMAIN, flowchart=flowchart, pseudocode=pseudocode, example=example, n_tasks=n_tasks,
            sched=sched, feasibility=shift(feasibility, 1), evaluation=evaluation, decisions=decisions,
-           expected=EXPECTED, risks=risks)
+           expected=EXPECTED, risks=risks, advanced=advanced)
 
 write(ROOT / "DESIGN.md", DESIGN)
 
@@ -385,6 +390,10 @@ PROPOSAL = """# DietSense：對話式每日熱量攝取 Domain AI Agent
 
 {sched}
 
+### 5.12 進階核心技術（DIC5 更新）
+
+{advanced}
+
 ## 6. References
 
 ### 文獻 R1–R29
@@ -399,7 +408,7 @@ PROPOSAL = """# DietSense：對話式每日熱量攝取 Domain AI Agent
            arch=arch, components=components, flowchart=flowchart, pseudocode=pseudocode, symbols=symbols,
            example=example, feasibility=shift(feasibility, 1), evaluation=evaluation,
            expected=EXPECTED,
-           decisions=decisions, risks=risks, n_tasks=n_tasks, sched=sched, refs_r=refs_r, refs_n=refs_n)
+           decisions=decisions, risks=risks, n_tasks=n_tasks, sched=sched, refs_r=refs_r, refs_n=refs_n, advanced=advanced)
 PROPOSAL = unlink(PROPOSAL)
 write(ROOT / "docs" / "proposal" / "DietSense_Proposal.md", PROPOSAL)
 

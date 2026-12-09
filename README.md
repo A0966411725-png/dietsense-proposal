@@ -1,8 +1,20 @@
-# DietSense — DIC3 Proposal Refactor & DIC4 IEEE Conference Draft（OpenSpec）
+# DietSense — DIC3 Proposal Refactor・DIC4 IEEE Conference Draft・DIC5 Advanced Core Techniques（OpenSpec）
 
 **DietSense** 是一個對話式每日熱量攝取 Domain AI Agent：使用者用一句中文描述剛吃的東西，系統回覆有來源、有區間、有安全守門的熱量分析。LLM 只負責理解語言與規劃，營養數值全部來自資料庫與公式。
 
-本 repository 用 OpenSpec（spec-driven development）管理整個專題：DIC3 重構期中 Proposal，DIC4 把設計寫成 IEEE 會議論文初稿。目前是 **Proposal 階段**：沒有程式碼，也沒有實驗結果。
+本 repository 用 OpenSpec（spec-driven development）管理整個專題：DIC3 重構期中 Proposal，DIC4 把設計寫成 IEEE 會議論文初稿，DIC5 找出 AI 的成功路徑並加入進階核心技術。目前是 **Proposal 階段**：沒有程式碼，也沒有實驗結果。
+
+## DIC5：Proposed Scheme with Advanced Core Techniques
+
+| 作業要求 | 完成內容 | 檔案 |
+|---------|---------|------|
+| 1. Identify which success path for AI techniques | 依課程 L17 的 top 5 DL success path 判定：DietSense 走 **Transformer → Foundation Models → Reasoning & Agentic AI**；附技術演進表 | [dic5/01-success-path.md](dic5/01-success-path.md) |
+| 2. Potential techniques + article summary table | M → N → O：16 列文獻摘要表、5 個進階核心技術（混合檢索、一致性信心、conformal 追問、conformal 區間、自適應校準）、SWOT 4×5；19 篇新文獻全部查證 | [dic5/02-advanced-techniques-MNO.md](dic5/02-advanced-techniques-MNO.md) |
+| 繳交 1：對話 | 這次 DIC5 的對話紀錄 | [dic5/conversation/](dic5/conversation/) |
+| 繳交 2：Intro / Related work / Proposed scheme | IEEE 格式英文章節（4 頁，含文獻摘要表、架構圖、公式、SWOT）＋ Overleaf zip | [dic5/pdf/](dic5/pdf/)、[dic5/overleaf/](dic5/overleaf/) |
+| 繳交 2：資訊圖表 | A4 橫式、9 個編號區塊 | [dic5/infographic/](dic5/infographic/) |
+
+進階技術也寫進了 OpenSpec 設計（design.md 的 Advanced Core Techniques 與 Decisions 10–13）。詳見 [dic5/README.md](dic5/README.md)。
 
 ## DIC4：IEEE 會議論文初稿（Overleaf + OpenSpec）
 
@@ -38,7 +50,7 @@
 
 | 想看什麼 | 檔案 |
 |---------|------|
-| 完整的提案文件（Abstract → References，24 頁） | [docs/proposal/DietSense_Proposal.pdf](docs/proposal/DietSense_Proposal.pdf) |
+| 完整的提案文件（Abstract → References，26 頁） | [docs/proposal/DietSense_Proposal.pdf](docs/proposal/DietSense_Proposal.pdf) |
 | 系統設計（架構圖、流程圖、虛擬碼、可行性） | [DESIGN.md](DESIGN.md) |
 | 簡報（26 頁） | [presentation/DietSense_Proposal_Refactored.pdf](presentation/DietSense_Proposal_Refactored.pdf) |
 
@@ -48,7 +60,7 @@
 |---------|---------|------|
 | 1. install openspec and be familiar with spec-driven development | 已安裝 `@fission-ai/openspec` 1.17.0；`openspec init --tools claude --language zh-TW`；變更 `add-dietsense-agent` 的四份文件齊全並通過 `--strict` 驗證（見下方驗證紀錄） | [openspec/](openspec/)、[.claude/commands/opsx/](.claude/commands/opsx/) |
 | 2. make clear of your project A to F：5 cores、3 trade-offs、10 details | 5 個核心、3 個取捨、10 個細節、A–F 對照表、約 500 字專業摘要 | [docs/01-abstract-A-F.md](docs/01-abstract-A-F.md) |
-| 3. convert design.md to workflow in openspec | 期中稿第五節 → `proposal → specs → design → tasks`；24 個 Requirement、37 個可測試的 Scenario；W1–W8 共 33 項任務；DESIGN.md 由腳本從 OpenSpec 文件產生 | [openspec/changes/add-dietsense-agent/](openspec/changes/add-dietsense-agent/)、[DESIGN.md](DESIGN.md)、[scripts/build_docs.py](scripts/build_docs.py) |
+| 3. convert design.md to workflow in openspec | 期中稿第五節 → `proposal → specs → design → tasks`；24 個 Requirement、40 個可測試的 Scenario（DIC5 新增 3 個）；W1–W8 共 33 項任務；DESIGN.md 由腳本從 OpenSpec 文件產生 | [openspec/changes/add-dietsense-agent/](openspec/changes/add-dietsense-agent/)、[DESIGN.md](DESIGN.md)、[scripts/build_docs.py](scripts/build_docs.py) |
 | 4. Introduction refactor | A–F 重寫，所有數據改用可查證來源，補上 A2Z 的 L | [docs/02-introduction.md](docs/02-introduction.md) |
 | 5. related work refactor | 1/2 AI + 1/2 Domain；14 篇文獻的 Article Summary Table（AI 8 篇、Domain 6 篇）；方法比較表；4 個 Research Gap；引用修正表 | [docs/03-related-work.md](docs/03-related-work.md) |
 | 第一段 NotebookLM：依 A2Z 與規範解析 | 規範評分項目檢核、A2Z 26 字母對照、Deep Research 爭論證據更新 | [docs/05-notebooklm-analysis.md](docs/05-notebooklm-analysis.md) |
@@ -129,9 +141,9 @@ Change 'add-dietsense-agent' is valid
 
 | Capability | 負責 | 架構模組 | Requirement／Scenario |
 |-----------|------|---------|----------------------|
-| `conversational-food-logging` | 意圖、食物抽取、單次追問、修改記錄 | ①②③ | 4／8 |
-| `nutrient-retrieval` | 多來源錨定、來源追溯、營養查詢、未知食物與來源失敗時的降級 | ④ | 5／6 |
-| `energy-analytics` | 熱量區間、巨量營養素、TDEE、缺口分析與替換建議 | ⑤⑥⑦ | 4／8 |
+| `conversational-food-logging` | 意圖、食物抽取、單次追問（DIC5：conformal 追問決策）、修改記錄 | ①②③ | 4／9 |
+| `nutrient-retrieval` | 多來源錨定（DIC5：混合檢索與重排序）、來源追溯、營養查詢、未知食物與來源失敗時的降級 | ④ | 5／7 |
+| `energy-analytics` | 熱量區間（DIC5：split conformal 校準）、巨量營養素、TDEE、缺口分析與替換建議 | ⑤⑥⑦ | 4／9 |
 | `dietary-safety-guard` | 依性別的下限、7 日規則、拒絕極低熱量、暴食-節食提示 | ⑥⑦ | 5／7 |
 | `agent-evaluation` | 500 筆標註集、參考值驗證、基準比較、區間校準、安全測試 | 評估 | 6／8 |
 

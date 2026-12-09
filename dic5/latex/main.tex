@@ -1,0 +1,243 @@
+% DietSense -- DIC5 excerpt: success path and advanced core techniques
+% (Introduction / Related Work / Proposed Scheme). Content source: dic5/01-02 and
+% openspec/changes/add-dietsense-agent/design.md (Advanced Core Techniques, Decisions 10-13).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{iftex}
+\ifXeTeX
+  % Local build with Tectonic (XeTeX): Times-like fonts. Overleaf (pdfLaTeX) uses Times.
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular,
+    BoldFont=*-bold, ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\else
+  \usepackage[T1]{fontenc}
+\fi
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\cn}[1]{\tikz[baseline=(c.base)]\node[circle,draw,inner sep=0.5pt,font=\scriptsize](c){#1};}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\title{DietSense: Success Path and Advanced Core Techniques for a Data-Grounded Conversational Calorie Agent}
+\author{\IEEEauthorblockN{Yen-Kai Chen}
+\IEEEauthorblockA{Department of Electrical Engineering\\National Chung Hsing University\\
+Taichung, Taiwan}}
+
+\maketitle
+
+\begin{abstract}
+This excerpt extends the DietSense proposal with its AI success path and the advanced core techniques of the proposed scheme. DietSense follows the Transformer success path: a pretrained large language model (LLM) interprets meal descriptions and plans tool calls, while nutrient values come from food composition databases and deterministic code. Three parts of the earlier design rested on hand-set values: the retrieval confidence, the clarification threshold, and the width of the calorie interval. We review the literature from simple prompting to distribution-free calibration and propose five techniques: hybrid retrieval with reciprocal rank fusion, self-consistency confidence, conformal clarification, normalized split-conformal intervals, and adaptive conformal calibration. The scheme keeps the earlier values as pre-calibration defaults and states how each will be calibrated and evaluated. All outcomes remain expected, not measured.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Agentic AI, conformal prediction, dietary assessment, hybrid retrieval, large language models, uncertainty quantification
+\end{IEEEkeywords}
+
+\section{Introduction: Identifying the Success Path}
+
+Deep learning has advanced along a few success paths, each tied to a type of input: convolutional networks for images, recurrent networks for sequences, autoencoders for representation and anomaly detection, and Transformers for language. DietSense receives one sentence of spoken-style Chinese, such as ``a bowl of Taiwanese beef noodles with an egg, half of the soup,'' and must extract foods, portions and modifiers, decide which tools to call, and ask at most one question. This places it on the Transformer path, specifically at its current end point: pretrained LLMs used as planners in tool-grounded, agentic systems~\cite{yao2023react,schick2023toolformer}. It does not train a convolutional, recurrent or autoencoder model. Image input would require a multimodal LLM and remains future work, and the seven-day intake rules stay deterministic so that the safety guard can be tested exhaustively.
+
+Within this path, nutrition research has reached grounding and tool use: benchmarks evaluate LLM nutrient estimation~\cite{hua2025,jin2026}, and agentic decomposition grounds items in food codes~\cite{coburn2026}. These systems still report single numbers. DietSense already returns low--point--high intervals, but three components rely on hand-set values: the retrieval confidence $c$, the clarification threshold $\tau=0.80$, and the interval coefficients. This excerpt reviews techniques that can replace these heuristics with calibrated procedures (Section~\ref{sec:rw}), proposes how to integrate them (Section~\ref{sec:scheme}), and organizes their trade-offs (Section~\ref{sec:org}).
+
+\section{Related Work: From Prompting to Calibrated Agents}
+\label{sec:rw}
+
+Table~\ref{tab:articles} lists the reviewed work from old to new. Ordered by complexity, the methods form seven stages.
+
+\textbf{Single-pass reasoning.} Chain-of-thought prompting elicits intermediate steps~\cite{wei2022cot}, and self-consistency samples several reasoning paths and takes a majority vote, which also yields an agreement signal~\cite{wang2023selfconsistency}.
+
+\textbf{Grounding with retrieval.} Retrieval-augmented generation conditions outputs on retrieved documents~\cite{lewis2020rag}; dense retrieval learns query and passage embeddings~\cite{karpukhin2020dpr}; reciprocal rank fusion combines rankings without training~\cite{cormack2009rrf}; cross-encoder re-ranking refines the top candidates~\cite{nogueira2019rerank}; and multilingual embedding models such as M3-Embedding support dense, sparse and multi-vector retrieval in many languages, including Chinese~\cite{chen2024m3}.
+
+\textbf{Acting with tools.} ReAct interleaves reasoning, actions and observations~\cite{yao2023react}, and Toolformer shows that delegating computation and lookups to tools improves correctness~\cite{schick2023toolformer}.
+
+\textbf{Knowing when uncertain.} Large models can partly estimate whether their own answers are correct~\cite{kadavath2022know}, and semantic entropy measures uncertainty over meanings rather than strings and detects confabulations~\cite{kuhn2023semantic,farquhar2024semantic}.
+
+\textbf{Deciding when to ask.} CLAM asks clarifying questions only for ambiguous inputs~\cite{kuhn2022clam}, and KnowNo builds conformal prediction sets over candidate actions and asks for help only when the set contains more than one option, with a statistical guarantee~\cite{ren2023knowno}.
+
+\textbf{Calibrated outputs.} Split conformal prediction gives finite-sample, distribution-free coverage under exchangeability, including locally weighted intervals~\cite{lei2018conformal,angelopoulos2023gentle}; conformalized quantile regression adapts widths to each input~\cite{romano2019cqr}; and adaptive conformal inference maintains long-run coverage under distribution shift~\cite{gibbs2021aci}.
+
+\textbf{Learning from verifiable rewards.} Group relative policy optimization (GRPO) improves reasoning with rule-checkable rewards and no separate critic~\cite{shao2024deepseekmath}.
+
+Nutrition-specific work sits mainly in the grounding and tool stages and reports point estimates~\cite{hua2025,jin2026,coburn2026}. The calibration stages have not yet been applied to calorie logging, which is where DietSense extends the path.
+
+\begin{table*}[t]
+\caption{Article Summary of Advanced Core Techniques (Old to New)}
+\label{tab:articles}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}c l l L L L@{}}
+\toprule
+Year & Article & Family & Method and contribution & Limitation & Use in DietSense \\
+\midrule
+2009 & Cormack~\cite{cormack2009rrf} & Retrieval & Reciprocal rank fusion; beats individual rankers without training & Uses ranks only, no semantics & \cn{4} fuse alias, BM25 and dense rankings \\
+2018 & Lei~\cite{lei2018conformal} & Calibration & Split and locally weighted conformal intervals with finite-sample coverage & Marginal guarantee; needs exchangeable data & \cn{5} calibrate the interval scale \\
+2019 & Nogueira~\cite{nogueira2019rerank} & Retrieval & Cross-encoder re-ranking of retrieved candidates & One model pass per candidate & \cn{4} re-rank the top 20 \\
+2019 & Romano~\cite{romano2019cqr} & Calibration & Conformalized quantile regression with adaptive widths & Needs a trained quantile model & \cn{5} alternative once data grow \\
+2020 & Lewis~\cite{lewis2020rag} & Retrieval & Retrieval-augmented generation; updatable, traceable answers & Wrong retrieval propagates & \cn{4} overall grounding design \\
+2021 & Gibbs~\cite{gibbs2021aci} & Calibration & Adaptive conformal inference under distribution shift & Needs ground-truth feedback & \cn{5} per-user calibration (stretch) \\
+2022 & Wei~\cite{wei2022cot} & Reasoning & Chain-of-thought prompting & Steps may be wrong and ungrounded & \cn{2} extraction prompt; CoT baseline \\
+2022 & Kadavath~\cite{kadavath2022know} & Uncertainty & LLM self-evaluation of answer correctness & Calibration degrades on new tasks & \cn{3} one confidence feature \\
+2023 & Wang~\cite{wang2023selfconsistency} & Reasoning & Self-consistency by sampling and voting & Cost grows with samples & \cn{2} agreement over 5 extractions \\
+2023 & Yao~\cite{yao2023react} & Agents & ReAct: reason, act, observe loop & Loops can run long & \cn{3} bounded planner loop \\
+2023 & Schick~\cite{schick2023toolformer} & Agents & Toolformer: delegate computation to tools & Needs self-supervised tool data & \cn{3}--\cn{5} no numbers from the LLM \\
+2023 & Kuhn~\cite{kuhn2023semantic} & Uncertainty & Semantic entropy over meaning clusters & Needs sampling and entailment checks & \cn{2} flag ambiguous descriptions \\
+2023 & Ren~\cite{ren2023knowno} & Clarification & KnowNo: conformal sets decide when to ask & Guarantee assumes similar calibration data & \cn{3} when to ask (replaces fixed $\tau$) \\
+2024 & Chen~\cite{chen2024m3} & Retrieval & M3-Embedding: multilingual dense and sparse retrieval & Local aliases still need a dish database & \cn{4} Chinese dish-name retrieval \\
+2024 & Shao~\cite{shao2024deepseekmath} & Post-training & GRPO with verifiable rewards & Needs training compute and labels & Future work only \\
+2025--26 & Hua~\cite{hua2025}; Coburn~\cite{coburn2026} & Nutrition & Nutrition benchmark; grounding via food codes & U.S.-centric; point estimates & Baseline design; direct-LLM baseline \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Proposed Scheme with Advanced Core Techniques}
+\label{sec:scheme}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, minimum height=1.25cm, text width=3.45cm, fill=#1},
+  box/.default={green!6},
+  num/.style={circle, draw, fill=white, inner sep=0.8pt, font=\scriptsize\bfseries},
+  arr/.style={-{Stealth[length=2mm]}, semithick},
+  tag/.style={font=\scriptsize\bfseries, text=red!65!black}]
+\node[box] (m1) {User scenario\\ one sentence of Chinese text};
+\node[box, right=0.65cm of m1] (m2) {Input processing\\ {\scriptsize\bfseries\color{red!65!black} T2 self-consistency (K=5)}};
+\node[box, right=0.65cm of m2] (m3) {Planner \& reasoning\\ {\scriptsize\bfseries\color{red!65!black} T3 conformal clarification}};
+\node[box, right=0.65cm of m3] (m4) {Data retrieval\\ {\scriptsize\bfseries\color{red!65!black} T1 alias+BM25+dense, RRF, rerank}};
+\node[box=orange!8, below=0.9cm of m4] (m5) {Analytics engine\\ {\scriptsize\bfseries\color{red!65!black} T4 split-conformal interval}\\ {\scriptsize\color{red!65!black} T5 adaptive (stretch)}};
+\node[box=orange!8, left=0.65cm of m5] (m6) {Domain knowledge\\ portion tables, guides (unchanged)};
+\node[box=orange!8, left=0.65cm of m6] (m7) {Decision \& safety\\ deterministic rules (unchanged)};
+\node[box=orange!8, left=0.65cm of m7] (m8) {Output\\ interval, sources, why we asked};
+\foreach \i in {1,...,8} \node[num] at (m\i.north west) {\i};
+\draw[arr] (m1) -- (m2); \draw[arr] (m2) -- (m3); \draw[arr] (m3) -- (m4);
+\draw[arr] (m4) -- (m5); \draw[arr] (m5) -- (m6); \draw[arr] (m6) -- (m7); \draw[arr] (m7) -- (m8);
+\node[font=\scriptsize\bfseries, rotate=90, anchor=south] at ($(m1.west)+(-0.25,0)$) {LLM};
+\node[font=\scriptsize\bfseries, rotate=90, anchor=south] at ($(m8.west)+(-0.25,0)$) {Rules};
+\end{tikzpicture}
+\caption{Advanced core techniques T1--T5 placed in the eight DietSense modules. The safety guard and domain knowledge stay deterministic.}
+\label{fig:scheme}
+\end{figure*}
+
+Fig.~\ref{fig:scheme} shows where each technique enters the eight-module agent. None of them lets the LLM produce nutrient values; they change how candidates are found, how confident the system is, when it asks, and how wide the interval is. The earlier values ($\tau=0.80$, $w_0=0.10$, $\alpha_w=0.50$, $\beta=0.15$; the confidence coefficient is written $\alpha_w$ here to distinguish it from the conformal level $\alpha$) remain defaults until calibration data exist.
+
+\subsection{T1: Hybrid Retrieval}
+Taiwanese dish names have aliases, abbreviations and typos. Three retrievers each return 20 candidates: exact alias matching, BM25, and dense multilingual embeddings~\cite{chen2024m3}. Their rankings are fused by reciprocal rank fusion~\cite{cormack2009rrf},
+\begin{equation}
+\mathrm{RRF}(d)=\sum_{r}\frac{1}{k_0+\mathrm{rank}_r(d)},\qquad k_0=60,
+\end{equation}
+and the fused list is re-ranked by a cross-encoder~\cite{nogueira2019rerank}. Retrieval quality is reported separately as Recall@5 and mean reciprocal rank, so that retrieval errors can be distinguished from portion errors.
+
+\subsection{T2: Self-Consistency Confidence}
+The structured extraction is sampled $K=5$ times at non-zero temperature. For each field, the agreement rate
+\begin{equation}
+a=\frac{1}{K}\sum_{k=1}^{K}\mathbf{1}\!\left[e^{(k)}=\operatorname{mode}\bigl(e^{(1)},\dots,e^{(K)}\bigr)\right]
+\end{equation}
+is combined with the retrieval score and attribute consistency through logistic regression fitted on calibration data, giving the confidence $c$~\cite{wang2023selfconsistency,kadavath2022know}. Expected calibration error is reported.
+
+\subsection{T3: Conformal Clarification}
+Following KnowNo~\cite{ren2023knowno}, nonconformity scores $s_i=1-\hat p(m_i^{*}\mid x_i)$ of the correct item $m_i^{*}$ are computed on $n$ calibration items, and
+\begin{equation}
+\begin{aligned}
+\hat q&=\mathrm{Quantile}\!\left(\{s_i\};\tfrac{\lceil (n+1)(1-\varepsilon)\rceil}{n}\right),\\
+\mathcal C(x)&=\{m:\hat p(m\mid x)\ge 1-\hat q\},
+\end{aligned}
+\end{equation}
+which guarantees $P(m^{*}\in\mathcal C(x))\ge 1-\varepsilon$ with $\varepsilon=0.10$~\cite{angelopoulos2023gentle}. The agent asks one question only if $|\mathcal C(x)|>1$ and the candidates differ in energy by more than 15\%; otherwise it logs the top candidate and lets the remaining ambiguity widen the interval. The one-question limit of the earlier design is kept.
+
+\subsection{T4: Normalized Split-Conformal Intervals}
+The earlier half-width ratio $w$ captures relative difficulty: low confidence and vague portions widen it. It is kept as the normalizer of a split-conformal procedure~\cite{lei2018conformal}. With reference values $y_i$ and point estimates $k_i$ on the calibration split,
+\begin{equation}
+s_i=\frac{|y_i-k_i|}{k_i w_i},\qquad \hat q=\mathrm{Quantile}\!\left(\{s_i\};\tfrac{\lceil (n+1)(1-\alpha)\rceil}{n}\right),
+\end{equation}
+and the interval for a new item is
+\begin{equation}
+C(x)=\bigl[\max\bigl(0,\,k(1-\hat q w)\bigr),\;k(1+\hat q w)\bigr],
+\end{equation}
+which satisfies $P(y\in C(x))\ge 1-\alpha$ for exchangeable data; $\alpha=0.20$ matches the 80\% coverage target. High-error categories (bubble tea, noodle soups, thickened rice dishes, fried food) receive their own $\hat q$. Conformalized quantile regression~\cite{romano2019cqr} is the alternative once enough labeled data exist.
+
+\subsection{T5: Adaptive Calibration (Stretch Goal)}
+Users eat differently from the benchmark. When a user occasionally weighs a meal or scans a nutrition label, adaptive conformal inference updates the target level online~\cite{gibbs2021aci},
+\begin{equation}
+\alpha_{t+1}=\alpha_t+\gamma\,(\alpha-\mathrm{err}_t),
+\end{equation}
+where $\mathrm{err}_t=1$ if the observed value fell outside the interval. This preserves long-run coverage for each user under drift.
+
+\subsection{Data Split, Metrics and Novelty}
+The 500-item benchmark is split by category into 200 calibration and 300 test items; $\hat q$ and the clarification threshold are fitted only on the calibration split, and all coverage is reported on the test split at item, day and category level, together with mean width and clarification rate.
+
+Compared with existing nutrition AI, the scheme contributes: (i) calorie intervals with a finite-sample coverage guarantee that still explain why one item is wider than another; (ii) clarification triggered only when the answer would change the energy estimate, with a coverage guarantee on the candidate set; (iii) Taiwan-first hybrid retrieval for aliases and abbreviations; and (iv) an explicit trade-off curve between clarification rate and interval width. These are planned contributions to be tested against the direct-LLM baseline.
+
+\section{Organize: Judgement and SWOT}
+\label{sec:org}
+
+Table~\ref{tab:judge} judges each family of methods for DietSense, and Table~\ref{tab:swot} summarizes the strengths, weaknesses, opportunities and threats of the proposed scheme across five aspects.
+
+\begin{table*}[t]
+\caption{Judgement of Method Families for DietSense}
+\label{tab:judge}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l l L L l@{}}
+\toprule
+Family & Representative & Strengths & Weaknesses & Decision \\
+\midrule
+Direct LLM estimation & \cite{wei2022cot,hua2025} & Simplest; recent models approach retrieval pipelines~\cite{coburn2026} & No source; large errors on mixed dishes; no uncertainty & Mandatory baseline \\
+Retrieval augmentation & \cite{lewis2020rag,karpukhin2020dpr} & Updatable and traceable & Fails when retrieval fails; many aliases & Adopted, strengthened by T1 \\
+Tool-using agents & \cite{yao2023react,schick2023toolformer} & Numbers from tools are correct and testable & Long loops; tools fail & Adopted with step limit and fallback \\
+LLM self-uncertainty & \cite{wang2023selfconsistency,kadavath2022know,kuhn2023semantic} & Confidence without extra data & No coverage guarantee; sampling cost & Partly adopted (T2 feature) \\
+Conformal prediction & \cite{ren2023knowno,lei2018conformal,romano2019cqr} & Distribution-free, finite-sample guarantees; simple & Marginal only; needs exchangeable calibration data & Core (T3, T4) \\
+Online adaptation & \cite{gibbs2021aci} & Handles personal and temporal drift & Needs ground-truth feedback from users & Stretch goal (T5) \\
+Verifiable-reward RL & \cite{shao2024deepseekmath} & Optimizes energy error directly & Training cost; loses traceability advantage & Future work \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{table*}[t]
+\caption{SWOT Analysis of the Proposed Scheme (4 $\times$ 5)}
+\label{tab:swot}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}l L L L L L@{}}
+\toprule
+ & Technique & Data & Interaction & Evaluation & Safety and explainability \\
+\midrule
+\textbf{S} & LLM only interprets and plans; every value is traceable & Openly licensed TFDA data updated quarterly & One-sentence logging; questions only when energy would change & Conformal intervals and sets carry statistical guarantees & Rule-based safety guard is fully testable \\
+\textbf{W} & Hybrid retrieval and sampling add latency and cost & Cooked Taiwanese dishes need a curated database (about 50 hours) & ``Don't know'' answers can only widen the interval & Guarantees are marginal, not per item & No dietitian review of reference values \\
+\textbf{O} & Multilingual embeddings ease Chinese dish-name retrieval & Vendor nutrition labels can serve as calibration and test data & Adaptive calibration can personalize intervals & Few nutrition benchmarks report coverage and width & Transparent uncertainty can build trust \\
+\textbf{T} & Newer LLMs may estimate well enough without grounding & Real meals may differ from the benchmark, weakening the guarantee & Too many questions cause dropout; too few cause underestimation & Errors in reference values blur coverage & Users may read intervals as medical advice \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\section{Discussion}
+
+\textbf{Why uncertainty, not a larger model.} DietSense errs in three places: retrieving the wrong item, misreading an ambiguous description, and estimating portion size. The first two concern choosing the right item; the third concerns the range of the number. A larger LLM improves language understanding but cannot state how far a number can be trusted. The reviewed literature shows the same shift after 2023: from making a model answer better to making a system recognize uncertainty~\cite{kuhn2023semantic,farquhar2024semantic,ren2023knowno}. Conformal methods wrap any model and require no access to its internals~\cite{angelopoulos2023gentle}, which suits a system that uses an off-the-shelf LLM.
+
+\textbf{Calibration completes the earlier design rather than replacing it.} The half-width ratio $w$ encodes a sensible intuition, but its coefficients were chosen by hand. Normalized split conformal keeps $w$ for relative widths and learns only the global scale $\hat q$, so users can still see why one entry is wider, while the 80\% coverage target becomes a guarantee rather than a hope~\cite{lei2018conformal}. Likewise, $\tau=0.80$ was only a default; the conformal candidate set decides when a question is needed, and the energy-difference condition ensures that questions are asked only when the answer matters.
+
+\textbf{Limits of the guarantee.} The guarantees are marginal and assume exchangeable calibration and test data. The benchmark is built by the researchers, so the distribution of real meals may differ. Category-wise calibration and reporting at item, day and category levels expose such gaps, and adaptive conformal inference~\cite{gibbs2021aci} is planned for per-user drift. Reporting only an overall coverage figure would hide these problems.
+
+\textbf{Retrieval deserves separate evaluation.} NutriBench found that retrieval augmentation does not always help~\cite{hua2025}, partly because retrieval itself can fail. Taiwanese dish names make this harder, so hybrid retrieval with rank fusion~\cite{cormack2009rrf} and re-ranking~\cite{nogueira2019rerank} is evaluated on its own metrics before energy errors are attributed to portions.
+
+\textbf{What is deliberately left out.} Verifiable-reward training~\cite{shao2024deepseekmath} and test-time training are the frontier techniques closest to DietSense, but both need training resources and many labels and would remove the advantage of traceable numbers from an untrained model. They are future work, to be considered only if the direct-LLM baseline falls clearly short. The safety guard also stays rule-based, because a 100\% block rate on the safety suite can only be verified for deterministic rules.
+
+\textbf{Research questions after the update.} The scheme sharpens two testable questions: under the same coverage guarantee, does data grounding with conformal calibration give narrower intervals than direct LLM estimation, and what does the trade-off curve between clarification rate and interval width look like? Both can be answered with the planned benchmark and existing metrics.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
